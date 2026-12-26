@@ -18,7 +18,9 @@ const OPTIONAL_SECTION = "설치와 사용법";
 
 export type Status = (typeof STATUSES)[number];
 export type Verdict = (typeof VERDICTS)[number];
-export type Metrics = Record<(typeof METRICS)[number], number | null>;
+/** 잰 순서대로 적은 값. 못 잰 회차는 null이고, 기록이 없으면 빈 목록이다. */
+export type Runs = (number | null)[];
+export type Metrics = Record<(typeof METRICS)[number], Runs>;
 
 /** 값이 없는 칸은 null이다. 화면에서는 "기록 없음"으로 보여 준다. */
 export type Experiment = {
@@ -187,12 +189,25 @@ export function parseExperiment(fileName: string, text: string): Experiment {
       null,
     );
 
+  const isMeasured = orNull(
+    (value) => Number.isFinite(value) && Number(value) >= 0,
+  );
+  // runs가 틀렸으면 null로 두고 개수는 비교하지 않는다.
+  const runs = read<number | null>(
+    fields,
+    "runs",
+    "runs",
+    "0 이상의 정수를",
+    isCount,
+    null,
+  );
+
   function readMetrics(group: "before" | "after"): Metrics {
     const metrics: Metrics = {
-      usage: null,
-      lines: null,
-      minutes: null,
-      retries: null,
+      usage: [],
+      lines: [],
+      minutes: [],
+      retries: [],
     };
     const values = read<Fields | null>(
       fields as Fields,
@@ -204,14 +219,22 @@ export function parseExperiment(fileName: string, text: string): Experiment {
     );
     if (!values) return metrics;
     for (const key of METRICS) {
-      metrics[key] = read<number | null>(
+      const label = `${group}.${key}`;
+      const measured = read<Runs | null>(
         values,
         key,
-        `${group}.${key}`,
-        "0 이상의 숫자나 null을",
-        orNull((value) => Number.isFinite(value) && Number(value) >= 0),
+        label,
+        "[12, 9, null]처럼 0 이상의 숫자 목록이나 null을",
+        orNull((value) => Array.isArray(value) && value.every(isMeasured)),
         null,
       );
+      if (!measured) continue;
+      if (runs !== null && measured.length !== runs) {
+        report(
+          `${label}: 값이 ${measured.length}개인데 runs는 ${runs}입니다. 못 잰 회차는 null로 적습니다`,
+        );
+      }
+      metrics[key] = measured;
     }
     return metrics;
   }
@@ -256,7 +279,7 @@ export function parseExperiment(fileName: string, text: string): Experiment {
       null,
     ),
     model: optionalText("model"),
-    runs: read<number>(fields, "runs", "runs", "0 이상의 정수를", isCount, 0),
+    runs: runs ?? 0,
     sample: read<boolean>(
       fields,
       "sample",
@@ -286,7 +309,7 @@ export function parseExperiment(fileName: string, text: string): Experiment {
   }
   if (
     experiment.number === 0 &&
-    METRICS.some((key) => experiment.after[key] !== null)
+    METRICS.some((key) => experiment.after[key].length > 0)
   ) {
     report("number가 0인 기준 카드는 after를 모두 null로 둬야 합니다");
   }

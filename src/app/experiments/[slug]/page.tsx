@@ -9,8 +9,10 @@ import {
   type Experiment,
   loadExperiments,
   type Metrics,
+  type Runs,
 } from "@/lib/experiments";
 import { NO_RECORD, VERDICT_LABELS } from "@/lib/labels";
+import { median } from "@/lib/median";
 
 type Props = PageProps<"/experiments/[slug]">;
 
@@ -26,6 +28,25 @@ async function findExperiment(params: Props["params"]): Promise<Experiment> {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { title, question } = await findExperiment(params);
   return { title: `${title} | Labo`, description: question };
+}
+
+function show(value: number | null): string {
+  return value?.toLocaleString("ko-KR") ?? NO_RECORD;
+}
+
+/** 중간값을 크게, 잰 값 전부를 그 아래에 작게 보여 준다. */
+function MeasuredCell({ runs }: { runs: Runs }) {
+  const middle = median(runs);
+  return (
+    <td
+      className={`py-2 pl-3 text-right align-top ${middle === null ? "text-gray-500" : ""}`}
+    >
+      {show(middle)}
+      {middle !== null && runs.length > 1 && (
+        <div className="text-sm text-gray-600">{runs.map(show).join(", ")}</div>
+      )}
+    </td>
+  );
 }
 
 function MetricsTable({ experiment }: { experiment: Experiment }) {
@@ -61,16 +82,11 @@ function MetricsTable({ experiment }: { experiment: Experiment }) {
       <tbody>
         {rows.map(([key, label]) => (
           <tr key={key} className="border-b border-gray-200">
-            <th scope="row" className="py-2 pr-3 font-normal">
+            <th scope="row" className="py-2 pr-3 align-top font-normal">
               {label}
             </th>
             {columns.map(([column, metrics]) => (
-              <td
-                key={column}
-                className={`py-2 pl-3 text-right ${metrics[key] === null ? "text-gray-500" : ""}`}
-              >
-                {metrics[key]?.toLocaleString("ko-KR") ?? NO_RECORD}
-              </td>
+              <MeasuredCell key={column} runs={metrics[key]} />
             ))}
           </tr>
         ))}
@@ -122,6 +138,11 @@ export default async function ExperimentPage({ params }: Props) {
       </dl>
 
       <Section title={number === 0 ? "기준값" : "전후 비교"}>
+        {experiment.runs > 1 && (
+          <p className="mb-2 text-sm text-gray-600">
+            큰 숫자는 중간값이고, 아래는 잰 순서대로 적은 값이다.
+          </p>
+        )}
         <MetricsTable experiment={experiment} />
       </Section>
       <Section title="좋았던 점">

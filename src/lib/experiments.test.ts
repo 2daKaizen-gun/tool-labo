@@ -19,8 +19,8 @@ runs: 3
 sample: true
 source: https://example.com/a
 usage_unit: "%"
-before: { usage: 12.5, lines: 200, minutes: 30, retries: 4 }
-after: { usage: 10, lines: 150, minutes: 25, retries: 0 }
+before: { usage: [12.5, 11, 14], lines: [200, 190, 260], minutes: [30, 28, 41], retries: [4, 3, 4] }
+after: { usage: [10, 9, 12], lines: [150, null, 170], minutes: [25, 24, 39], retries: [0, 0, 1] }
 ---
 
 ## 좋았던 점
@@ -90,8 +90,18 @@ describe("올바른 기록 읽기", () => {
       sample: true,
       source: "https://example.com/a",
       usageUnit: "%",
-      before: { usage: 12.5, lines: 200, minutes: 30, retries: 4 },
-      after: { usage: 10, lines: 150, minutes: 25, retries: 0 },
+      before: {
+        usage: [12.5, 11, 14],
+        lines: [200, 190, 260],
+        minutes: [30, 28, 41],
+        retries: [4, 3, 4],
+      },
+      after: {
+        usage: [10, 9, 12],
+        lines: [150, null, 170],
+        minutes: [25, 24, 39],
+        retries: [0, 0, 1],
+      },
       good: "- 계획이 **분명했다**",
       bad: "질문이 많았다",
       guide: "설치 명령을 넣는다",
@@ -99,9 +109,9 @@ describe("올바른 기록 읽기", () => {
     });
   });
 
-  test("빈 값은 지어내지 않고 null로 둔다", () => {
+  test("빈 값은 지어내지 않고 비워 둔다", () => {
     const experiment = parseExperiment("02-tool-b.md", EMPTY);
-    const nothing = { usage: null, lines: null, minutes: null, retries: null };
+    const nothing = { usage: [], lines: [], minutes: [], retries: [] };
     expect(experiment).toMatchObject({
       intro: null,
       verdict: null,
@@ -142,15 +152,23 @@ describe("틀린 기록 알려 주기", () => {
     ["없는 상태", "status: done", "status: finished", "status: planned"],
     ["없는 판정", "verdict: keep", "verdict: good", "verdict: keep"],
     ["빈 제목", "title: 예시 도구 A", 'title: ""', "title: 글자를"],
-    ["글자로 쓴 숫자", "lines: 200", 'lines: "200"', "before.lines: 0 이상"],
-    ["음수", "minutes: 25", "minutes: -1", "after.minutes: 0 이상"],
+    ["글자로 쓴 숫자", "[200,", '["200",', "before.lines: [12, 9, null]처럼"],
+    ["목록이 아닌 숫자", "[25, 24, 39]", "25", "after.minutes: [12"],
+    ["모자란 값", "[25, 24, 39]", "[25, 24]", "값이 2개인데 runs는 3"],
+    ["남는 값", "[4, 3, 4]", "[4, 3, 4, 2]", "값이 4개인데 runs는 3"],
+    ["음수", "[25,", "[-1,", "after.minutes: [12"],
     ["소수인 횟수", "runs: 3", "runs: 1.5", "runs: 0 이상의 정수"],
     ["글자로 쓴 참", "sample: true", "sample: yes", "sample: true나"],
     ["없는 날짜", "2026-01-31", "2026-02-30", "date: "],
     ["주소가 아닌 원문", "https://example.com/a", "example", "source: http"],
     ["빠진 소개", "intro: 계획을 먼저 세우게 하는 도구\n", "", "intro 항목이"],
     ["빠진 항목", "model: 예시 모델\n", "", "model 항목이 없습니다"],
-    ["빠진 측정값", ", retries: 4", "", "before.retries 항목이 없습니다"],
+    [
+      "빠진 측정값",
+      ", retries: [4, 3, 4]",
+      "",
+      "before.retries 항목이 없습니다",
+    ],
     ["모르는 제목", "## 메모", "## 매모", '"## 매모"은 쓸 수 없는'],
     ["빠진 제목", "## 메모", "", '"## 메모" 제목이 없습니다'],
     ["두 번 쓴 제목", "## 메모", "## 메모\n\n## 메모", "두 번 나옵니다"],

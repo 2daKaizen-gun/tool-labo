@@ -13,8 +13,8 @@ runs: 3
 sample: true
 source: https://example.com/tool-a
 usage_unit: "%"
-before: { usage: 12, lines: 240, minutes: 18, retries: 4 }
-after: { usage: 9, lines: 180, minutes: 17, retries: 1 }
+before: { usage: [12, 11, 14], lines: [240, 210, 265], minutes: [18, 16, 25], retries: [4, 3, 4] }
+after: { usage: [9, 8, 12], lines: [180, 175, 190], minutes: [17, 15, 24], retries: [1, 0, 2] }
 ---
 
 ## 좋았던 점

@@ -9,12 +9,12 @@ verdict: null
 summary: null
 date: 2026-01-12
 model: 예시 모델
-runs: 1
+runs: 2
 sample: true
 source: null
 usage_unit: "%"
-before: { usage: 12, lines: 240, minutes: 18, retries: 4 }
-after: { usage: 11, lines: null, minutes: 20, retries: null }
+before: { usage: [12, 11], lines: [240, 210], minutes: [18, 16], retries: [4, 3] }
+after: { usage: [11, 10], lines: null, minutes: [20, null], retries: null }
 ---
 
 ## 좋았던 점
